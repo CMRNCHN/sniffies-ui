@@ -30,7 +30,7 @@ print("")
 ' 2>/dev/null || true)
 
 case "$file_path" in
-  *Sniffies-iPhone.js|*Sniffies\ Intent\ Bar\ \(iPhone\)*)
+  *sniffies-intent-bar.mobile.user.js|*sniffies-dock.mobile.user.js|*Sniffies-iPhone.js|*Sniffies\ Intent\ Bar\ \(iPhone\)*|*Sniffies\ Intent\ Bar\ \(Mobile\)*)
     ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
     "$ROOT/scripts/sync-to-userscripts-iphone.sh" || true
     # iPhone Safari cannot be reloaded from Mac; optional Mac-tab refresh for local smoke.
@@ -38,7 +38,7 @@ case "$file_path" in
       "$ROOT/scripts/reload-safari-sniffies.sh" || true
     fi
     ;;
-  *Sniffies.js|*Sniffies\ Intent\ Bar*)
+  *sniffies-intent-bar.mac.user.js|*sniffies-dock.mac.user.js|*Sniffies.js|*Sniffies\ Intent\ Bar*)
     ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
     "$ROOT/scripts/sync-to-userscripts.sh" || true
     "$ROOT/scripts/reload-safari-sniffies.sh" || true
