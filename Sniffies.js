@@ -1,9 +1,12 @@
 // ==UserScript==
 // @name         Sniffies Intent Bar (Mac)
-// @version      6.1.1
+// @namespace    https://github.com/CMRNCHN/sniffies-ui
+// @version      6.1.2
 // @description  Four-pane Split — map hole-punch, parked native chrome, chat cache
 // @match        https://sniffies.com/*
 // @match        https://www.sniffies.com/*
+// @updateURL    https://raw.githubusercontent.com/CMRNCHN/sniffies-ui/main/sniffies-intent-bar.mac.user.js
+// @downloadURL  https://raw.githubusercontent.com/CMRNCHN/sniffies-ui/main/sniffies-intent-bar.mac.user.js
 // @run-at       document-end
 // @grant        none
 // ==/UserScript==

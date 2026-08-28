@@ -1,62 +1,71 @@
 #!/usr/bin/env bash
-# Prepare / publish helpers for Sniffies Intent Bar (iPhone) on Tampermonkey (iOS).
+# Prepare / publish helpers for Sniffies Intent Bar (Mobile) on Tampermonkey.
 #
-# HOW IPHONE (TAMPERMONKEY) GETS UPDATES
-# --------------------------------------
-# Tampermonkey auto-installs best from a URL ending in `.user.js`.
-# Canonical install / update URL:
+# Canonical files:
+#   sniffies-intent-bar.mobile.user.js
+#   mobile/sniffies-intent-bar.mobile.user.js  (lean mobile/ mirror)
 #
+# Legacy install URL (still works; migrates via @downloadURL):
 #   https://raw.githubusercontent.com/CMRNCHN/sniffies-ui/main/Sniffies-iPhone.user.js
 #
-# Install helper (opens TM installer when the extension is present):
-#
-#   https://www.tampermonkey.net/script_installation.php#url=https://raw.githubusercontent.com/CMRNCHN/sniffies-ui/main/Sniffies-iPhone.user.js
+# Preferred install / update URL:
+#   https://raw.githubusercontent.com/CMRNCHN/sniffies-ui/main/sniffies-intent-bar.mobile.user.js
 #
 # Ship flow:
-#   1. Edit Sniffies-iPhone.js and bump // @version (required for TM to fetch).
-#   2. Run this script (writes Sniffies-iPhone.user.js mirror for GitHub).
-#   3. Commit BOTH .js and .user.js, then push to origin/main.
-#   4. On iPhone Tampermonkey: Dashboard → script → check for updates
-#      (or wait for periodic check), then reload sniffies.com.
-#
-# First-time install on iPhone (pick one):
-#   A. Safari → open the .user.js raw URL above → Tampermonkey Install
-#   B. Open the tampermonkey.net script_installation.php helper URL
-#   C. Tampermonkey → + → paste script → Save (most reliable if A/B hang)
-#   Then on sniffies.com: Safari → aA → Tampermonkey → Allow / Always Allow
-#
-# This script also copies a local .user.js mirror for Mac-side smoke tests
-# (optional; override with SNIFFIES_IPHONE_USERSCRIPT_DEST).
+#   1. Edit sniffies-intent-bar.mobile.user.js and bump // @version
+#   2. Run this script (refreshes mobile/ mirrors)
+#   3. Commit, push to origin/main
+#   4. Tampermonkey → check for updates, reload sniffies.com
 #
 # Env:
-#   SNIFFIES_IPHONE_PUSH=1           — reserved; default OFF (never commits)
 #   SNIFFIES_IPHONE_USERSCRIPT_DEST  — optional local copy path
 #   SNIFFIES_IPHONE_SKIP_LOCAL_COPY=1
 #
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SRC="$ROOT/Sniffies-iPhone.js"
-USER_JS="$ROOT/Sniffies-iPhone.user.js"
-RAW_URL="https://raw.githubusercontent.com/CMRNCHN/sniffies-ui/main/Sniffies-iPhone.user.js"
+SRC="$ROOT/sniffies-intent-bar.mobile.user.js"
+MOBILE_DIR="$ROOT/mobile"
+RAW_URL="https://raw.githubusercontent.com/CMRNCHN/sniffies-ui/main/sniffies-intent-bar.mobile.user.js"
 INSTALL_HELPER="https://www.tampermonkey.net/script_installation.php#url=${RAW_URL}"
-LOCAL_DEST="${SNIFFIES_IPHONE_USERSCRIPT_DEST:-$HOME/Library/Application Support/Tampermonkey/scripts/Sniffies Intent Bar (iPhone).user.js}"
+LOCAL_DEST="${SNIFFIES_IPHONE_USERSCRIPT_DEST:-$HOME/Library/Application Support/Tampermonkey/scripts/Sniffies Intent Bar (Mobile).user.js}"
 
 if [[ ! -f "$SRC" ]]; then
   echo "Missing source: $SRC" >&2
   exit 1
 fi
 
-# Tampermonkey only reliably offers Install for URLs ending in .user.js
-cp "$SRC" "$USER_JS"
-echo "GitHub mirror → $USER_JS"
+mkdir -p "$MOBILE_DIR"
 
-VERSION="$(rg -n '^// @version' "$SRC" | head -1 | sed -E 's/.*@version[[:space:]]+//')"
-if ! rg -q '@updateURL' "$SRC" || ! rg -q '@downloadURL' "$SRC"; then
-  echo "WARN: $SRC is missing @updateURL / @downloadURL (Tampermonkey auto-update needs both)" >&2
+refresh_mobile_mirror() {
+  local src="$1"
+  local dest="$2"
+  local name
+  name="$(basename "$src")"
+  python3 - "$src" "$dest" "$name" <<'PY'
+import sys
+from pathlib import Path
+src, dest, name = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+text = src.read_text()
+text = text.replace(
+    f"https://raw.githubusercontent.com/CMRNCHN/sniffies-ui/main/{name}",
+    f"https://raw.githubusercontent.com/CMRNCHN/sniffies-ui/main/mobile/{name}",
+)
+dest.write_text(text)
+print(f"mobile/ mirror → {dest}")
+PY
+}
+
+refresh_mobile_mirror "$SRC" "$MOBILE_DIR/sniffies-intent-bar.mobile.user.js"
+
+DOCK_SRC="$ROOT/sniffies-dock.mobile.user.js"
+if [[ -f "$DOCK_SRC" ]]; then
+  refresh_mobile_mirror "$DOCK_SRC" "$MOBILE_DIR/sniffies-dock.mobile.user.js"
 fi
-if ! rg -q 'Sniffies-iPhone\.user\.js' "$SRC"; then
-  echo "WARN: @updateURL/@downloadURL should point at Sniffies-iPhone.user.js" >&2
+
+VERSION="$(rg -n '^// @version' "$SRC" | head -1 | sed -E 's/.*@version[[:space:]]+//' || true)"
+if ! rg -q '@updateURL' "$SRC" || ! rg -q '@downloadURL' "$SRC"; then
+  echo "WARN: $SRC is missing @updateURL / @downloadURL" >&2
 fi
 
 if [[ "${SNIFFIES_IPHONE_SKIP_LOCAL_COPY:-}" != "1" ]]; then
@@ -69,11 +78,4 @@ echo "Source  → $SRC"
 echo "Version → ${VERSION:-unknown}"
 echo "Install → $RAW_URL"
 echo "Helper  → $INSTALL_HELPER"
-echo ""
-echo "Tampermonkey (iPhone):"
-echo "  • First install: open Install URL (or paste into TM → +)"
-echo "  • Allow extension on sniffies.com (Safari aA → Manage Extensions)"
-echo "  • After push to main + version bump: TM → Check for updates, reload page"
-echo ""
-echo "Ship from this Mac:"
-echo "  git add Sniffies-iPhone.js Sniffies-iPhone.user.js && git commit && git push origin HEAD"
+echo "Legacy Sniffies-iPhone.* stubs remain migration-only; do not develop them."

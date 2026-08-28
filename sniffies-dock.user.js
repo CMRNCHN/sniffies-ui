@@ -1,10 +1,12 @@
 // ==UserScript==
 // @name         Sniffies Dock System (1–5 Auto Send)
-// @namespace    http://tampermonkey.net/
-// @version      6.0
-// @description  Bottom dock + instant hotkey send system
+// @namespace    https://github.com/CMRNCHN/sniffies-ui
+// @version      6.1
+// @description  Bottom dock + instant hotkey send system (legacy alias → Mac pair)
 // @match        https://*.sniffies.com/*
 // @match        https://sniffies.com/*
+// @updateURL    https://raw.githubusercontent.com/CMRNCHN/sniffies-ui/main/sniffies-dock.mac.user.js
+// @downloadURL  https://raw.githubusercontent.com/CMRNCHN/sniffies-ui/main/sniffies-dock.mac.user.js
 // @grant        none
 // @run-at       document-end
 // ==/UserScript==
